@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Myitter V16</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #16884a;
+      --green-dark: #116a39;
+      --red: #dc2626;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .topbar h1 { margin: 0; font-size: 26px; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--green-dark); }
+    button.secondary { background: #4b5563; }
+    button.danger { background: var(--red); }
+    button.small { padding: 6px 10px; font-size: 12px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card, .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+      margin-bottom: 16px;
+    }
+    .card small { display: block; color: var(--muted); font-size: 13px; }
+    .card strong { display: block; margin-top: 6px; font-size: 21px; color: var(--green); }
+    .card strong.due { color: var(--red); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+    }
+    input[readonly] {
+      background: #f3f4f6;
+      font-weight: 700;
+      color: var(--green);
+    }
+    .full { grid-column: 1 / -1; }
+
+    .table-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      font-size: 14px;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 13px; }
+    .money { font-weight: 700; color: var(--green); }
+    .money.neg { color: var(--red); }
+
+    /* 80mm Receipt Modal / Print View */
+    .receipt-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .receipt-overlay.open { display: flex; }
+    .receipt-box {
+      width: 320px;
+      max-width: 100%;
+      background: #fff;
+      color: #000;
+      padding: 16px;
+      border-radius: 10px;
+      font-family: "Courier New", monospace;
+    }
+    .receipt-box h3 { margin: 0; text-align: center; }
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0;
+      font-size: 13px;
+    }
+    .receipt-hr { border-top: 1px dashed #000; margin: 10px 0; }
+
+    @media (max-width: 900px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      .receipt-box, .receipt-box * { visibility: visible; }
+      .receipt-box {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        padding: 4mm;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <h1>Daily Myitter V16</h1>
+        <p>၅မိုင် သံတောင်လမ်း၊ တောင်ငူ · ယခင်ကျန်ငွေ / ယနေ့ဝယ်ငွေ / ပေးငွေ / ကျန်ငွေ</p>
+      </div>
+      <div class="actions">
+        <button class="secondary" onclick="exportCSV()">CSV Export</button>
+        <button class="secondary" onclick="exportJSON()">Backup JSON</button>
+        <button class="secondary" onclick="document.getElementById('importFile').click()">Restore JSON</button>
+        <input id="importFile" type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
+        <button class="danger" onclick="resetAll()">Reset</button>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card"><small>စုစုပေါင်း ယခင်ကျန်ငွေ</small><strong id="sumPrev">0 Ks</strong></div>
+      <div class="card"><small>စုစုပေါင်း ယနေ့ဝယ်ငွေ</small><strong id="sumBuy">0 Ks</strong></div>
+      <div class="card"><small>စုစုပေါင်း ပေးငွေ</small><strong id="sumPaid">0 Ks</strong></div>
+      <div class="card"><small>စုစုပေါင်း ကျန်ငွေ</small><strong id="sumBal" class="due">0 Ks</strong></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3 style="margin-top:0">Customer ထည့်ရန်</h3>
+        <form class="form-grid" onsubmit="addCustomer(event)">
+          <div class="full">
+            <label>Customer အမည်</label>
+            <input id="custName" placeholder="ဥပမာ - ကိုမောင်မောင်" required />
+          </div>
+          <div class="full">
+            <label>ဖုန်းနံပါတ် (ရွေးချယ်ရန်)</label>
+            <input id="custPhone" inputmode="tel" placeholder="၀၉-၁၂၃၄၅၆ / 09-123456" />
+          </div>
+          <div class="full">
+            <button type="submit">Customer ထည့်မည်</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0">စာရင်းသွင်းရန် (မြန်မာ ၁၂၃ / English 123 နှစ်ခုလုံး ရိုက်လို့ရသည်)</h3>
+        <form class="form-grid" onsubmit="addEntry(event)">
+          <div>
+            <label>Customer ရွေးပါ</label>
+            <select id="txCust" onchange="onCustomerChange()"></select>
+          </div>
+          <div>
+            <label>မှတ်ချက်</label>
+            <input id="txNote" placeholder="ဆန်/ဆီ၊ အကြွေးမှတ်စု" />
+          </div>
+          <div>
+            <label>ယခင်ကျန်ငွေ (Ks)</label>
+            <input id="prevDue" type="text" inputmode="numeric" value="0" oninput="syncCalc()" />
+          </div>
+          <div>
+            <label>ယနေ့ဝယ်ငွေ (Ks)</label>
+            <input id="todayBuy" type="text" inputmode="numeric" value="0" oninput="syncCalc()" />
+          </div>
+          <div>
+            <label>ပေးငွေ (Ks)</label>
+            <input id="paidAmt" type="text" inputmode="numeric" value="0" oninput="syncCalc()" />
+          </div>
+          <div>
+            <label>ကျန်ငွေ (အလိုအလျောက်တွက်)</label>
+            <input id="remainBal" type="text" readonly value="0 Ks" />
+          </div>
+          <div class="full">
+            <button type="submit">စာရင်းသိမ်းမည်</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-head">
+        <h3 style="margin:0">Customer လက်ကျန်စာရင်း</h3>
+      </div>
+      <div class="table-wrap">
+        <table style="min-width:520px">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>ဖုန်း</th>
+              <th>လက်ရှိကျန်ငွေ</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="custBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-head">
+        <h3 style="margin:0">မှတ်တမ်းစာရင်း</h3>
+        <div class="actions">
+          <input id="searchBox" placeholder="ရှာဖွေရန်..." oninput="render()" style="width:200px" />
+          <select id="filterCust" onchange="render()" style="width:auto"></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ရက်စွဲ</th>
+              <th>Customer</th>
+              <th>မှတ်ချက်</th>
+              <th>ယခင်ကျန်ငွေ</th>
+              <th>ယနေ့ဝယ်ငွေ</th>
+              <th>ပေးငွေ</th>
+              <th>ကျန်ငွေ</th>
+              <th>လုပ်ဆောင်ချက်</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 80mm Receipt Modal -->
+  <div id="receiptOverlay" class="receipt-overlay" onclick="closeReceipt(event)">
+    <div class="receipt-box" onclick="event.stopPropagation()">
+      <h3>DAILY MYITTER</h3>
+      <div style="text-align:center;font-size:12px">၅မိုင် သံတောင်လမ်း၊ တောင်ငူ</div>
+      <div class="receipt-hr"></div>
+      <div id="receiptContent"></div>
+      <div class="receipt-hr"></div>
+      <div class="actions no-print" style="justify-content:center">
+        <button onclick="window.print()">Print 80mm</button>
+        <button class="secondary" onclick="closeReceipt()">ပိတ်ရန်</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY_C = 'dm_v16_customers';
+    const KEY_E = 'dm_v16_entries';
+    const MM_DIGITS = '၀၁၂၃၄၅၆၇၈၉';
+
+    let customers = JSON.parse(localStorage.getItem(KEY_C) || '[{"id":"c1","name":"ကိုမောင်မောင်","phone":"09-123456"}]');
+    let entries = JSON.parse(localStorage.getItem(KEY_E) || '[]');
+
+    function parseNum(val) {
+      const normalized = String(val || '').replace(/[၀-၉]/g, d => String(MM_DIGITS.indexOf(d)));
+      const cleaned = normalized.replace(/[^0-9.-]/g, '');
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString() + ' Ks';
+    }
+
+    function save() {
+      localStorage.setItem(KEY_C, JSON.stringify(customers));
+      localStorage.setItem(KEY_E, JSON.stringify(entries));
+    }
+
+    function getCustomerBalance(custId) {
+      const list = entries.filter(e => e.customerId === custId);
+      if (!list.length) return 0;
+      return Number(list[0].balance || 0);
+    }
+
+    function syncCalc() {
+      const p = parseNum(prevDue.value);
+      const b = parseNum(todayBuy.value);
+      const paid = parseNum(paidAmt.value);
+      const bal = p + b - paid;
+      remainBal.value = fmt(bal);
+      remainBal.style.color = bal > 0 ? '#dc2626' : '#16884a';
+    }
+
+    function onCustomerChange() {
+      const id = txCust.value;
+      if (!id) return;
+      prevDue.value = String(Math.max(0, getCustomerBalance(id)));
+      syncCalc();
+    }
+
+    function addCustomer(e) {
+      e.preventDefault();
+      const name = custName.value.trim();
+      if (!name) return;
+      const item = { id: 'c_' + Date.now(), name, phone: custPhone.value.trim() };
+      customers.push(item);
+      custName.value = '';
+      custPhone.value = '';
+      save();
+      render();
+      txCust.value = item.id;
+      onCustomerChange();
+    }
+
+    function addEntry(e) {
+      e.preventDefault();
+      if (!txCust.value) return alert('Customer အရင်ရွေးပါ။');
+      const prev = parseNum(prevDue.value);
+      const buy = parseNum(todayBuy.value);
+      const paid = parseNum(paidAmt.value);
+      const balance = prev + buy - paid;
+
+      const entry = {
+        id: 'e_' + Date.now(),
+        customerId: txCust.value,
+        date: new Date().toLocaleString(),
+        prev,
+        buy,
+        paid,
+        balance,
+        note: txNote.value.trim()
+      };
+
+      entries.unshift(entry);
+      todayBuy.value = '0';
+      paidAmt.value = '0';
+      txNote.value = '';
+      prevDue.value = String(Math.max(0, balance));
+      syncCalc();
+      save();
+      render();
+      openReceipt(entry.id);
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('ဒီမှတ်တမ်းကို ဖျက်မလား?')) return;
+      entries = entries.filter(e => e.id !== id);
+      save();
+      render();
+      onCustomerChange();
+    }
+
+    function openReceipt(entryId) {
+      const entry = entries.find(e => e.id === entryId);
+      if (!entry) return;
+      const cust = customers.find(c => c.id === entry.customerId);
+      receiptContent.innerHTML = `
+        <div class="receipt-line"><span>ရက်စွဲ:</span><span>${entry.date}</span></div>
+        <div class="receipt-line"><span>Customer:</span><span>${cust ? cust.name : '-'}</span></div>
+        ${entry.note ? `<div class="receipt-line"><span>မှတ်ချက်:</span><span>${entry.note}</span></div>` : ''}
+        <div class="receipt-hr"></div>
+        <div class="receipt-line"><span>ယခင်ကျန်ငွေ:</span><span>${fmt(entry.prev)}</span></div>
+        <div class="receipt-line"><span>ယနေ့ဝယ်ငွေ:</span><span>${fmt(entry.buy)}</span></div>
+        <div class="receipt-line"><span>ပေးငွေ:</span><span>${fmt(entry.paid)}</span></div>
+        <div class="receipt-hr"></div>
+        <div class="receipt-line" style="font-weight:700;font-size:15px"><span>ကျန်ငွေ:</span><span>${fmt(entry.balance)}</span></div>
+      `;
+      receiptOverlay.classList.add('open');
+    }
+
+    function closeReceipt(e) {
+      if (e && e.target !== receiptOverlay) return;
+      receiptOverlay.classList.remove('open');
+    }
+
+    function exportCSV() {
+      const rows = [['Date', 'Customer', 'Note', 'PrevDue', 'TodayBuy', 'Paid', 'Balance']];
+      for (const e of entries) {
+        const c = customers.find(x => x.id === e.customerId);
+        rows.push([
+          `"${e.date}"`,
+          `"${c ? c.name : '-'}"`,
+          `"${e.note || ''}"`,
+          e.prev, e.buy, e.paid, e.balance
+        ]);
+      }
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'daily-myitter-v16.csv';
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ customers, entries }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'daily-myitter-v16-backup.json';
+      a.click();
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.customers)) customers = data.customers;
+          if (Array.isArray(data.entries)) entries = data.entries;
+          save();
+          render();
+          onCustomerChange();
+          alert('Backup ပြန်ထည့်ပြီးပါပြီ။');
+        } catch {
+          alert('JSON ဖိုင် မှားနေပါသည်။');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAll() {
+      if (!confirm('ဒေတာအားလုံး ရှင်းပြီး V16 အသစ်ပြန်စမလား?')) return;
+      localStorage.removeItem(KEY_C);
+      localStorage.removeItem(KEY_E);
+      location.reload();
+    }
+
+    function render() {
+      const prevSel = txCust.value || customers[0]?.id || '';
+      const prevFilter = filterCust.value || 'ALL';
+      const q = (searchBox.value || '').trim().toLowerCase();
+
+      txCust.innerHTML = customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      if (prevSel) txCust.value = prevSel;
+
+      filterCust.innerHTML = `<option value="ALL">အားလုံး</option>` + customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      filterCust.value = prevFilter;
+
+      custBody.innerHTML = customers.map(c => {
+        const bal = getCustomerBalance(c.id);
+        const latest = entries.find(e => e.customerId === c.id);
+        return `<tr>
+          <td><strong>${c.name}</strong></td>
+          <td>${c.phone || '-'}</td>
+          <td class="money ${bal < 0 ? 'neg' : ''}">${fmt(bal)}</td>
+          <td>${latest ? `<button class="small secondary" onclick="openReceipt('${latest.id}')">Receipt</button>` : '-'}</td>
+        </tr>`;
+      }).join('');
+
+      const list = entries.filter(e => {
+        if (prevFilter !== 'ALL' && e.customerId !== prevFilter) return false;
+        const c = customers.find(x => x.id === e.customerId);
+        const hay = `${c?.name || ''} ${e.note || ''} ${e.date || ''}`.toLowerCase();
+        return !q || hay.includes(q);
+      });
+
+      const sumP = list.reduce((s, x) => s + parseNum(x.prev), 0);
+      const sumB = list.reduce((s, x) => s + parseNum(x.buy), 0);
+      const sumPaid = list.reduce((s, x) => s + parseNum(x.paid), 0);
+      const sumBal = customers.reduce((s, c) => s + getCustomerBalance(c.id), 0);
+
+      sumPrev.textContent = fmt(sumP);
+      sumBuy.textContent = fmt(sumB);
+      sumPaid.textContent = fmt(sumPaid);
+      sumBal.textContent = fmt(sumBal);
+
+      txBody.innerHTML = list.length ? list.map(e => {
+        const c = customers.find(m => m.id === e.customerId);
+        return `<tr>
+          <td>${e.date}</td>
+          <td>${c ? c.name : '-'}</td>
+          <td>${e.note || '-'}</td>
+          <td>${fmt(e.prev)}</td>
+          <td>${fmt(e.buy)}</td>
+          <td>${fmt(e.paid)}</td>
+          <td class="money ${e.balance < 0 ? 'neg' : ''}">${fmt(e.balance)}</td>
+          <td class="actions">
+            <button class="small secondary" onclick="openReceipt('${e.id}')">Receipt</button>
+            <button class="small danger" onclick="deleteEntry('${e.id}')">ဖျက်</button>
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="8">မှတ်တမ်း မရှိသေးပါ။</td></tr>`;
+    }
+
+    render();
+    onCustomerChange();
+  </script>
+</body>
+</html>
